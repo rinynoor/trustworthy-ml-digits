@@ -3,6 +3,8 @@
 **Independent professional portfolio project — Riny Nurhajati**  
 Research prototype • AI-assisted implementation • Offline evaluation only
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1rLgGWwIyu0KO-9f_fcFq_Iw0FhzNXH0_?usp=sharing)
+
 ## Why this project?
 
 A document-digitization system may read handwritten numbers accurately under familiar conditions yet fail when inputs shift. This project investigates model selection, reproducibility, leakage-aware evaluation, explainability and a simulated human-review policy together rather than treating classification accuracy as the only measure of success.
