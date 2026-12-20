@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Membangun Trustworthy Machine Learning: Dari Klasifikasi Angka hingga AI Governance</title>
+<meta name="description" content="Studi kasus independen tentang evaluasi model, data leakage, explainability, robustness, human review, dan AI governance.">
+<meta property="og:title" content="Membangun Trustworthy Machine Learning: Dari Klasifikasi Angka hingga AI Governance">
+<meta property="og:description" content="Mengapa akurasi tinggi belum cukup untuk memutuskan kelayakan deployment model Machine Learning.">
+<meta property="og:image" content="https://rinynoor.github.io/trustworthy-ml-digits/results/06_robustness.png">
+<style>
+* {box-sizing:border-box} body {margin:0;background:#fafafa;color:#202524;font:18px/1.75 Georgia,serif}
+article {max-width:810px;margin:0 auto;padding:54px 28px 70px;background:#fff}
+h1,h2,h3 {font-family:system-ui,sans-serif;line-height:1.28;color:#173a3c}
+h1 {font-size:clamp(30px,5vw,43px);letter-spacing:-1px;margin:10px 0 14px}
+h2 {font-size:25px;margin-top:38px;border-top:1px solid #dfe8e7;padding-top:20px}
+h3 {font-size:20px} .subtitle {font-size:21px;color:#526364;line-height:1.5}
+.byline {font:14px/1.5 system-ui,sans-serif;color:#597271}
+figure {margin:27px 0;text-align:center} img {display:block;max-width:100%;height:auto;margin:auto}
+figcaption {font:14px/1.5 system-ui,sans-serif;color:#506766;margin:10px 0}
+a {color:#087d81} blockquote {margin:20px 0;border-left:4px solid #167f83;padding:8px 20px;background:#f0f7f6}
+li {margin:4px 0} strong {color:#173a3c} .foot {font-size:15px}
+</style>
+</head>
+<body><main><article>
+<header><h1>Membangun Trustworthy Machine Learning: Dari Klasifikasi Angka hingga AI Governance</h1>
+<p class="subtitle">Memahami cara kerja Machine Learning, bagaimana keandalannya diuji, dan mengapa akurasi tinggi belum cukup untuk memutuskan kesiapan deployment.</p>
+<p class="byline">Riny Nurhajati, S.T., M.T.I. | Desember 2026</p></header>
+
+<p>Dalam pengembangan perangkat lunak, aplikasi yang berhasil melewati pengujian fungsional belum tentu siap digunakan dalam lingkungan produksi. Prinsip yang sama berlaku dalam pengembangan Machine Learning.</p>
+<p>Model bisa mencapai akurasi 98%, tetapi apakah tetap andal ketika kualitas input berubah? Apakah kita memahami dasar prediksinya? Dan apa yang harus dilakukan ketika model tidak yakin?</p>
+<p>Pertanyaan ini menjadi dasar proyek independen berbantuan AI tentang pengenalan digit tulisan tangan. Eksperimen menghubungkan evaluasi Machine Learning dengan Software Engineering, Explainable AI, Robustness Testing, Human-in-the-Loop, dan AI Governance.</p>
+
+<h2>1. Memahami Handwritten Digit Recognition</h2>
+<p>Handwritten Digit Recognition adalah masalah klasifikasi: komputer mengenali gambar sebagai salah satu angka 0 sampai 9. Dataset publik yang digunakan adalah <em>Digits</em> dari scikit-learn, bagian dari UCI Optical Recognition of Handwritten Digits.</p>
+<figure><img src="results/01_training_examples.png" alt="Contoh gambar training untuk setiap digit dari nol sampai sembilan"><figcaption>Figure 1. Contoh gambar digit tulisan tangan dari data training.</figcaption></figure>
+<ul><li>1.797 gambar dengan dimensi 8 × 8 piksel.</li><li>64 fitur numerik per gambar, dengan intensitas 0–16.</li><li>10 kelas berupa angka 0–9.</li><li>Supervised learning dengan multiclass classification.</li></ul>
+<p>Komputer memproses gambar sebagai vektor 64 angka, bukan sebagaimana manusia melihat gambar. Label angka yang sudah tersedia menjadi target pembelajaran. Subset scikit-learn tersebut berasal dari partisi uji asli UCI; eksperimen ini membuat pembagian internal baru, bukan menggunakan protokol benchmark asli UCI.</p>
+
+<h2>2. Memeriksa kualitas data</h2>
+<p>Pemeriksaan kualitas mencakup nilai kosong, gambar identik berdasarkan hash SHA-256, rentang fitur dan label, serta distribusi kelas. Tidak ditemukan missing values atau gambar yang persis identik. Nilai piksel 0–16 dipertahankan karena merupakan rentang yang valid, bukan outlier yang harus dibuang.</p>
+<figure><img src="results/02_class_balance.png" alt="Distribusi sepuluh kelas digit pada data training"><figcaption>Figure 2. Distribusi kelas pada data training.</figcaption></figure>
+<p>Namun, data yang bersih belum tentu representatif. Dataset tidak memiliki identitas penulis, sehingga belum bisa dipastikan bahwa penulis pada training dan holdout benar-benar berbeda.</p>
+
+<h2>3. Mengapa training dan testing harus dipisahkan?</h2>
+<p>Sebagai dosen, saya menggunakan analogi sederhana: jika mahasiswa mengetahui soal ujian sebelum ujian dilaksanakan, nilai tinggi belum tentu mencerminkan pemahamannya. Demikian pula model Machine Learning perlu diuji dengan data yang tidak digunakan untuk belajar dan memilih konfigurasi.</p>
+<ul><li><strong>Training:</strong> 1.437 gambar (sekitar 80%), untuk pengembangan dan validasi model.</li><li><strong>Holdout:</strong> 360 gambar (sekitar 20%), untuk evaluasi akhir setelah model dan kebijakan review dikunci.</li></ul>
+<p>Split dilakukan secara stratified dengan random seed 42 agar proporsi kelas relatif terjaga dan pembagian dapat direproduksi.</p>
+
+<h2>4. Membandingkan algoritma Machine Learning</h2>
+<p>Empat pendekatan diperbandingkan menggunakan konfigurasi yang telah ditentukan, tanpa pencarian hyperparameter.</p>
+<ul><li><strong>Dummy Classifier:</strong> baseline yang memprediksi kelas mayoritas.</li><li><strong>Logistic Regression:</strong> mengestimasi kemungkinan kelas dari kombinasi fitur.</li><li><strong>Random Forest:</strong> menggabungkan 200 decision tree untuk menghasilkan prediksi.</li><li><strong>RBF SVM:</strong> menggunakan kernel nonlinear untuk membentuk batas klasifikasi.</li></ul>
+
+<h2>5. Five-Fold Stratified Cross-Validation</h2>
+<p>Training data dibagi menjadi lima kelompok. Pada setiap putaran, empat kelompok digunakan untuk melatih model dan satu untuk validasi. Proses diulang sampai setiap kelompok pernah menjadi validation fold. Data holdout tidak terlibat.</p>
+<p>Stratifikasi menjaga proporsi tiap digit sedekat mungkin. Rata-rata dan simpangan baku antar-fold memberikan gambaran performa dan variasinya. Macro F1 digunakan sebagai kriteria pemilihan model karena memberikan bobot yang sama kepada setiap kelas.</p>
+<figure><img src="results/03_cv_comparison.png" alt="Grafik rata-rata macro F1 dan simpangan baku empat model"><figcaption>Figure 3. Perbandingan Macro F1 melalui five-fold stratified cross-validation.</figcaption></figure>
+<ul><li>RBF SVM: 97,98% Macro F1 (SD 0,70 poin persentase).</li><li>Random Forest: 97,62%.</li><li>Logistic Regression: 96,79%.</li><li>Dummy Classifier: 1,83%.</li></ul>
+<p>RBF SVM terpilih karena memperoleh mean Macro F1 tertinggi pada konfigurasi yang diuji. Selisih dengan Random Forest relatif kecil; hasil ini tidak membuktikan keunggulan statistik atau keunggulan SVM untuk semua dataset.</p>
+
+<h2>6. Accuracy, Precision, Recall, dan Macro F1</h2>
+<ul><li><strong>Accuracy:</strong> proporsi seluruh prediksi yang benar.</li><li><strong>Precision:</strong> dari prediksi suatu angka, berapa yang memang angka itu?</li><li><strong>Recall:</strong> dari semua gambar suatu angka, berapa yang berhasil ditemukan?</li><li><strong>F1:</strong> rata-rata harmonik precision dan recall, yaitu 2 × precision × recall / (precision + recall).</li><li><strong>Macro F1:</strong> rata-rata F1 dari setiap kelas dengan bobot sama.</li></ul>
+
+<h2>7. Data Leakage Prevention</h2>
+<p>Data leakage terjadi ketika informasi yang seharusnya tidak tersedia pada tahap training ikut memengaruhi pengembangan atau pemilihan model. Contohnya, apabila StandardScaler dipelajari dari seluruh dataset sebelum dilakukan split, statistik holdout ikut memengaruhi model.</p>
+<p>Pipeline scikit-learn memisahkan preprocessing pada setiap fold. StandardScaler hanya dilatih pada fold training untuk Logistic Regression dan SVM. Model dan cutoff confidence juga dipilih menggunakan training data saja. Pemeriksaan hash memastikan tidak ada gambar identik yang melintasi split. Namun gambar serupa atau gaya penulis yang sama belum tentu dapat dideteksi melalui pemeriksaan tersebut.</p>
+
+<h2>8. Evaluasi akhir model</h2>
+<p>Setelah model dan cutoff dikunci, pengujian dilakukan pada 360 gambar holdout:</p>
+<ul><li>Accuracy: <strong>98,06%</strong> (353 benar, tujuh salah).</li><li>Macro F1: <strong>98,05%</strong>.</li></ul>
+<figure><img src="results/04_confusion_matrix.png" alt="Confusion matrix RBF SVM untuk 360 gambar holdout"><figcaption>Figure 4. Confusion matrix model terpilih pada data holdout normal.</figcaption></figure>
+<p>Confusion matrix membantu melihat kelas mana yang salah diklasifikasikan: baris menunjukkan kelas aktual dan kolom kelas prediksi. Nilai diagonal menunjukkan prediksi benar.</p>
+
+<h2>9. Explainable AI</h2>
+<p>Akurasi hanya menggambarkan performa. Untuk memperoleh gambaran tentang informasi yang diandalkan model, eksperimen menambahkan dua pendekatan:</p>
+<h3>Global Explainability: Grouped Permutation Importance</h3>
+<p>Gambar dibagi ke dalam 16 area 2 × 2 piksel. Nilai setiap area dipertukarkan antar-gambar secara bersama-sama, delapan kali per area, lalu penurunan Macro F1 diukur. Penurunan besar memberi indikasi bahwa model bergantung pada informasi di area tersebut.</p>
+<h3>Local Explainability: Occlusion Analysis</h3>
+<p>Pada satu gambar holdout, setiap area ditutupi secara bergantian. Perubahan confidence untuk kelas yang semula diprediksi menunjukkan sensitivitas prediksi terhadap area tersebut.</p>
+<figure><img src="results/05_explainability.png" alt="Peta global penurunan macro F1 dan peta lokal perubahan confidence akibat occlusion"><figcaption>Figure 5. Global grouped permutation importance dan local occlusion analysis.</figcaption></figure>
+<p>Global menjelaskan perilaku umum model, sedangkan local menjelaskan satu prediksi. Keduanya merupakan diagnostik perilaku, bukan bukti kausal. Korelasi piksel dan perubahan gambar yang tidak realistis dapat memengaruhi hasil.</p>
+
+<h2>10. Robustness Testing: ketika data tidak lagi ideal</h2>
+<p>Kualitas gambar pada lingkungan nyata dapat berubah karena posisi dokumen, perangkat, atau proses pemindaian. Untuk mengevaluasi sensitivitas model, dua gangguan sintetis diberikan pada gambar holdout tanpa melatih ulang model:</p>
+<ul><li>Gaussian noise dengan simpangan baku 3 unit intensitas, dibatasi ke rentang 0–16.</li><li>Pergeseran gambar satu piksel ke kanan dengan zero padding.</li></ul>
+<figure><img src="results/06_robustness.png" alt="Perbandingan macro F1, coverage, dan akurasi prediksi diterima pada kondisi normal, noise, dan shift"><figcaption>Figure 6. Pengujian robustness pada model dan cutoff yang sama.</figcaption></figure>
+<ul><li>Gambar normal: Macro F1 98,05%.</li><li>Gaussian noise: Macro F1 2,39%.</li><li>Pergeseran satu piksel: Macro F1 28,28%.</li></ul>
+<p>Salah satu dugaan penyebab sensitivitas ialah ketergantungan terhadap posisi dan intensitas piksel, termasuk dampak scaling pada piksel dengan variansi rendah. Penyebab spesifik masih perlu diuji. Gangguan sintetis ini bukan pengukuran performa scanner nyata.</p>
+<blockquote>Model yang tampak akurat pada data normal belum tentu andal ketika kondisi input berubah.</blockquote>
+
+<h2>11. Human-in-the-Loop</h2>
+<p>Tidak semua prediksi harus langsung diterima. Kebijakan review menggunakan probabilitas kelas yang diprediksi sebagai confidence proxy. Cutoff 0,87 dipilih berdasarkan prediksi out-of-fold training dengan target minimal coverage 80%, kemudian dikunci sebelum evaluasi holdout.</p>
+<ul><li>Confidence ≥ 0,87: prediksi diterima.</li><li>Confidence di bawah 0,87: prediksi dirujuk untuk pemeriksaan manusia.</li></ul>
+<p>Pada gambar normal, 319 dari 360 prediksi diterima (coverage 88,61%) dan 41 dirujuk. Tidak ada kesalahan yang teramati pada 319 prediksi yang diterima. Ini bukan jaminan akurasi 100% di masa depan.</p>
+<p>Pada Gaussian noise, seluruh 360 gambar dirujuk; pada pergeseran satu piksel, 344 dirujuk dan 16 diterima. Ketika tidak ada gambar diterima, accepted accuracy tidak dapat dihitung (N/A). Tingginya referral menunjukkan potensi beban operasional. Confidence belum dikalibrasi secara independen dan pemeriksaan manusia masih berupa simulasi.</p>
+
+<h2>12. AI Governance: menentukan kesiapan deployment</h2>
+<p>Seperti pada software release readiness, keputusan deployment seharusnya didukung bukti. Eksperimen menetapkan empat release gate ilustratif:</p>
+<ul><li>Clean Macro F1 ≥95%; aktual 98,05% — lulus.</li><li>Clean coverage ≥80%; aktual 88,61% — lulus.</li><li>Accepted accuracy ≥99%; aktual 100% pada 319 sampel — lulus.</li><li>Worst-stress Macro F1 ≥85%; aktual 2,39% — gagal.</li></ul>
+<p><strong>Keputusan: NO GO — prototipe tetap offline.</strong> Release gate tersebut adalah kriteria demonstrasi, bukan standar resmi industri. Bahkan kelulusan seluruh gate tidak akan menggantikan validasi eksternal, calibration assessment, dan persetujuan deployment.</p>
+
+<h2>13. Reproducibility dan dokumentasi</h2>
+<p>Paket proyek mencakup notebook dan source code Python, hasil cross-validation, CSV prediksi holdout, split manifest, checksum dataset, classification report, grafik, analisis explainability dan robustness, dokumentasi kualitas data, model card dan risk register.</p>
+<p>Eksperimen dijalankan ulang di lingkungan Python lokal yang sama, menghasilkan CSV dan manifest dengan checksum identik. Generative AI membantu implementasi kode dan dokumentasi. Proyek ini merupakan proof of concept independen, bukan sistem production yang telah divalidasi.</p>
+
+<h2>14. Keterbatasan dan arah pengembangan</h2>
+<ul><li>Dataset kecil beresolusi rendah, tanpa identitas penulis atau perangkat.</li><li>Belum dilakukan validasi eksternal, pengujian signifikansi antarmodel, atau evaluasi fairness antarkelompok.</li><li>Stress testing bersifat sintetis dan kebijakan human review belum diterapkan pada alur nyata.</li><li>Confidence belum terbukti terkalibrasi terhadap peluang prediksi benar.</li></ul>
+<p>Penelitian berikutnya dapat menyelidiki preprocessing gambar, sensitivitas fitur bervariansi rendah, data augmentation, kalibrasi confidence dan validasi pada penulis/perangkat baru. Model yang diperbaiki harus diuji dengan holdout independen baru.</p>
+
+<h2>Kesimpulan</h2>
+<p>Machine Learning dengan akurasi tinggi belum tentu merupakan Machine Learning yang dapat dipercaya. Evaluasi harus mempertimbangkan kualitas data, metodologi pengujian, explainability, robustness, reproducibility, dan governance.</p>
+<p>Proyek ini menghubungkan Machine Learning dengan perspektif Software Engineering, Quality Assurance, IT Governance, dan evidence-based decision making. Hasil eksperimen tidak harus berakhir pada deployment. Terkadang, hasil paling berguna justru memberikan dasar untuk menyatakan bahwa model belum layak digunakan.</p>
+
+<h2>Project Resources</h2>
+<ul><li><a href="https://github.com/rinynoor/trustworthy-ml-digits">GitHub repository</a></li><li><a href="https://colab.research.google.com/drive/1rLgGWwIyu0KO-9f_fcFq_Iw0FhzNXH0_?usp=sharing">Google Colab notebook</a></li></ul>
+<h2>Referensi</h2>
+<ol class="foot"><li><a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits">UCI Optical Recognition of Handwritten Digits</a></li><li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html">scikit-learn: Digits Dataset</a></li><li><a href="https://scikit-learn.org/stable/common_pitfalls.html">scikit-learn: Common Pitfalls and Recommended Practices</a></li><li><a href="https://scikit-learn.org/stable/modules/permutation_importance.html">scikit-learn: Permutation Feature Importance</a></li></ol>
+</article></main></body></html>
