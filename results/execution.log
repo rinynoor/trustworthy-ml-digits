@@ -1,0 +1,77 @@
+Python 3.12.16 | sklearn 1.8.0 | numpy 2.3.5 | pandas 2.2.3
+Data shape: (1797, 64) | missing: 0 | exact duplicate images: 0
+Dataset SHA256: f6d9e39f37dc45d327f6db33428ee58970ccceabb2535a5c179de35886b70443
+Train: 1437 | holdout: 360
+0    142
+1    146
+2    142
+3    146
+4    145
+5    145
+6    145
+7    143
+8    139
+9    144
+              model  accuracy_mean  macro_f1_mean  macro_f1_sd
+            RBF SVM         0.9798         0.9798       0.0070
+      Random forest         0.9763         0.9762       0.0109
+Logistic regression         0.9680         0.9679       0.0081
+              Dummy         0.1009         0.0183       0.0000
+Selected: RBF SVM
+Locked review cutoff: 0.87 | OOF: {'coverage': 0.8517745302713987, 'accepted_accuracy': 1.0, 'accepted': 1224, 'review': 213, 'accepted_errors': 0}
+Holdout: {'accuracy': 0.9805555555555555, 'macro_f1': 0.9805015284652674, 'coverage': 0.8861111111111111, 'accepted_accuracy': 1.0, 'accepted': 319, 'review': 41, 'accepted_errors': 0}
+              precision  recall  f1-score  support
+0                1.0000  1.0000    1.0000  36.0000
+1                0.9722  0.9722    0.9722  36.0000
+2                1.0000  1.0000    1.0000  35.0000
+3                1.0000  1.0000    1.0000  37.0000
+4                0.9459  0.9722    0.9589  36.0000
+5                0.9737  1.0000    0.9867  37.0000
+6                0.9730  1.0000    0.9863  36.0000
+7                0.9459  0.9722    0.9589  36.0000
+8                1.0000  0.9429    0.9706  35.0000
+9                1.0000  0.9444    0.9714  36.0000
+accuracy         0.9806  0.9806    0.9806   0.9806
+macro avg        0.9811  0.9804    0.9805 360.0000
+weighted avg     0.9810  0.9806    0.9805 360.0000
+ row  col  mean_f1_drop       sd
+   2    4      0.081066 0.014132
+   4    2      0.073013 0.012598
+   2    2      0.055720 0.007194
+   6    4      0.045342 0.006688
+   6    6      0.035678 0.003403
+             scenario  accuracy  macro_f1  coverage  accepted_accuracy  accepted  review  accepted_errors
+                Clean    0.9806    0.9805    0.8861             1.0000       319      41                0
+Gaussian noise (SD=3)    0.1028    0.0239    0.0000                NaN         0     360                0
+Right shift (1 pixel)    0.3167    0.2828    0.0444             1.0000        16     344                0
+{
+  "seed": 42,
+  "dataset_sha256": "f6d9e39f37dc45d327f6db33428ee58970ccceabb2535a5c179de35886b70443",
+  "n_train": 1437,
+  "n_holdout": 360,
+  "exact_duplicates": 0,
+  "selected_model": "RBF SVM",
+  "cutoff": 0.87,
+  "holdout": {
+    "accuracy": 0.9805555555555555,
+    "macro_f1": 0.9805015284652674,
+    "coverage": 0.8861111111111111,
+    "accepted_accuracy": 1.0,
+    "accepted": 319,
+    "review": 41,
+    "accepted_errors": 0
+  },
+  "gates": {
+    "clean_macro_f1_at_least_0.95": true,
+    "clean_coverage_at_least_0.80": true,
+    "clean_accepted_accuracy_at_least_0.99": true,
+    "worst_stress_macro_f1_at_least_0.85": false
+  },
+  "release": "OFFLINE ONLY \u2014 external validation required",
+  "versions": {
+    "python": "3.12.16",
+    "sklearn": "1.8.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3"
+  }
+}
